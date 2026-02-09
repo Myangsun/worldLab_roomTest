@@ -1,0 +1,28 @@
+{
+  "world_id": "cefb2dc3-8a28-413e-b425-02a5c959459b",
+  "display_name": "",
+  "tags": null,
+  "assets": {
+    "mesh": {
+      "collider_mesh_url": "https://cdn.marble.worldlabs.ai/cefb2dc3-8a28-413e-b425-02a5c959459b/44e51c73.glb"
+    },
+    "imagery": {
+      "pano_url": "https://cdn.marble.worldlabs.ai/cefb2dc3-8a28-413e-b425-02a5c959459b/f8f1b5a3-02c6-49a5-a45a-626ce36be2b9_panos/rgb_0.png"
+    },
+    "splats": {
+      "spz_urls": {
+        "500k": "https://cdn.marble.worldlabs.ai/cefb2dc3-8a28-413e-b425-02a5c959459b/ad5084ea-8096-407a-9ed5-09c441181d0e_ceramic_500k.spz",
+        "100k": "https://cdn.marble.worldlabs.ai/cefb2dc3-8a28-413e-b425-02a5c959459b/772e98a7-707e-4857-9c5a-06b6e7eb464b_dust_100k.spz",
+        "full_res": "https://cdn.marble.worldlabs.ai/cefb2dc3-8a28-413e-b425-02a5c959459b/220ed96c-d926-4f91-bef3-4a4018395271_ceramic.spz"
+      }
+    },
+    "thumbnail_url": "https://cdn.marble.worldlabs.ai/cefb2dc3-8a28-413e-b425-02a5c959459b/0b54c7fb-55ab-4aea-8030-3cb38a2d94f3_dust_mpi/thumbnail.webp",
+    "caption": "The scene is a modern, unfurnished room, captured in a realistic style, exuding a clean and minimalist tone with bright white walls and light-colored wooden flooring. The room features a large glass sliding door that opens to a small balcony with a black metal railing, revealing green trees and a building in the distance. The light wooden flooring extends across the entire room, contributing to the bright and airy atmosphere. Along the right wall, there are several electrical outlets and wall-mounted devices, possibly thermostats or control panels, suggesting modern amenities. A recessed ceiling light is centrally located, providing ambient illumination. The white walls are bare, emphasizing the spaciousness and offering a blank canvas for decoration. The balcony provides a clear view of the surrounding environment, with lush green foliage filling the mid-ground. The floor transitions seamlessly into a furnished area featuring warm wood, a beige sofa, and soft lighting, creating a comfortable living space. The large glass sliding door is positioned at the far end of the room, allowing ample natural light to flood the interior. The light wooden floor covers the entire visible area, leading up to the balcony. The electrical outlets are sparsely placed along the white wall. The recessed ceiling light is directly above the central part of the room. The beige sofa is situated against the wall that continues from the right side of the visible area, and the warm wood elements are integrated into the design of this adjoining space, bathed in soft lighting. The 360 scene is faultless."
+  },
+  "created_at": null,
+  "updated_at": null,
+  "permission": null,
+  "world_prompt": null,
+  "world_marble_url": "https://marble.worldlabs.ai/world/cefb2dc3-8a28-413e-b425-02a5c959459b",
+  "model": null
+}

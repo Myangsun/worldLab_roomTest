@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WorldLab View Selector</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #111;
+        color: #f5f5f5;
+      }
+      #app {
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        height: 100vh;
+      }
+      #panel {
+        padding: 16px;
+        border-right: 1px solid #2b2b2b;
+        background: #181818;
+      }
+      #viewer {
+        position: relative;
+      }
+      canvas {
+        display: block;
+      }
+      .group {
+        margin-bottom: 16px;
+      }
+      input,
+      button {
+        width: 100%;
+        padding: 8px;
+        margin-top: 6px;
+        border-radius: 6px;
+        border: 1px solid #333;
+        background: #222;
+        color: #f5f5f5;
+      }
+      button {
+        cursor: pointer;
+      }
+      .value {
+        font-family: monospace;
+        background: #222;
+        padding: 6px;
+        border-radius: 4px;
+      }
+      .small {
+        font-size: 12px;
+        color: #bbb;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div id="panel">
+        <h3>View Selector</h3>
+
+        <div class="group">
+          <div class="small">Mesh (GLB)</div>
+          <input id="meshPath" value="../out/room1/assets/collider_mesh.glb" />
+          <button id="loadBtn">Load Mesh</button>
+          <div class="small">Or use a local file:</div>
+          <input id="fileInput" type="file" accept=".glb,.gltf" />
+        </div>
+
+        <div class="group">
+          <div class="small">Camera</div>
+          <div class="value" id="cameraInfo">azimuth: 0, pitch: 0, fov: 60</div>
+          <button id="setA">Set View A</button>
+          <button id="setB">Set View B</button>
+        </div>
+
+        <div class="group">
+          <div class="small">Selected</div>
+          <div class="value" id="selectedA">A: none</div>
+          <div class="value" id="selectedB">B: none</div>
+          <div class="small">Use these in .env or CLI:</div>
+          <div class="value" id="command">--azimuths ... --pitch ...</div>
+        </div>
+
+        <div class="group">
+          <div class="small">Tips</div>
+          <div class="small">
+            Drag to orbit, scroll to zoom. Choose two views that best match the
+            input images.
+          </div>
+        </div>
+      </div>
+      <div id="viewer"></div>
+    </div>
+
+    <script type="module" src="./viewer.js"></script>
+  </body>
+</html>

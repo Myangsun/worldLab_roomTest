@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Marble View Selector</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 16px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 12px;
+      }
+      .tile {
+        border: 2px solid transparent;
+        padding: 4px;
+        border-radius: 6px;
+      }
+      .tile.selected {
+        border-color: #1976d2;
+        box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.2);
+      }
+      .tile img {
+        width: 100%;
+        height: auto;
+        display: block;
+        border-radius: 4px;
+      }
+      .meta {
+        margin-top: 6px;
+        font-size: 14px;
+        text-align: center;
+      }
+      .toolbar {
+        margin-bottom: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .command {
+        background: #f5f5f5;
+        padding: 8px;
+        border-radius: 6px;
+        font-family: monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Manual Alignment - Pick 2 Views</h2>
+    <div class="toolbar">
+      <div>Select two preview views that best match the inputs.</div>
+      <div>Selected azimuths: <strong id="selected">none</strong></div>
+      <div class="command" id="command">
+        python -m src.pipeline.run --input-dir ./data/room1 --output-dir
+        ./out/room1 --azimuths ...
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+
+    <script>
+      const grid = document.getElementById("grid");
+      const selectedEl = document.getElementById("selected");
+      const commandEl = document.getElementById("command");
+      const selected = new Set();
+
+      function updateCommand() {
+        const values = Array.from(selected);
+        selectedEl.textContent = values.length ? values.join(",") : "none";
+        if (values.length === 2) {
+          commandEl.textContent =
+            "python -m src.pipeline.run --input-dir ./data/room1 --output-dir ./out/room1 --azimuths " +
+            values.join(",");
+        } else {
+          commandEl.textContent =
+            "python -m src.pipeline.run --input-dir ./data/room1 --output-dir ./out/room1 --azimuths ...";
+        }
+      }
+
+      function toggleSelection(tile, azimuth) {
+        if (selected.has(azimuth)) {
+          selected.delete(azimuth);
+          tile.classList.remove("selected");
+        } else {
+          if (selected.size >= 2) {
+            const first = selected.values().next().value;
+            selected.delete(first);
+            const firstTile = document.querySelector(
+              `[data-azimuth="${first}"]`,
+            );
+            if (firstTile) firstTile.classList.remove("selected");
+          }
+          selected.add(azimuth);
+          tile.classList.add("selected");
+        }
+        updateCommand();
+      }
+
+      fetch("../out/room1/views_preview/manifest.json")
+        .then((res) => res.json())
+        .then((data) => {
+          data.items.forEach((item) => {
+            const tile = document.createElement("div");
+            tile.className = "tile";
+            tile.dataset.azimuth = item.azimuth;
+
+            const img = document.createElement("img");
+            img.src = `../out/room1/views_preview/${item.file}`;
+            img.alt = `view ${item.azimuth}`;
+
+            const meta = document.createElement("div");
+            meta.className = "meta";
+            meta.textContent = `${item.azimuth}°`;
+
+            tile.appendChild(img);
+            tile.appendChild(meta);
+            tile.addEventListener("click", () =>
+              toggleSelection(tile, item.azimuth),
+            );
+            grid.appendChild(tile);
+          });
+        })
+        .catch((err) => {
+          grid.textContent = "Failed to load manifest.json";
+          console.error(err);
+        });
+    </script>
+  </body>
+</html>
