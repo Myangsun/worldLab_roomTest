@@ -1,4 +1,4 @@
-import * as THREE from "three";
+import * as THREE from "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.178.0/three.module.js";
 import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.178.0/examples/jsm/controls/OrbitControls.js";
 import { SplatMesh } from "@sparkjsdev/spark";
 
@@ -6,7 +6,6 @@ const viewer = document.getElementById("viewer");
 const cameraInfo = document.getElementById("cameraInfo");
 const selectedA = document.getElementById("selectedA");
 const selectedB = document.getElementById("selectedB");
-const command = document.getElementById("command");
 const roomSelect = document.getElementById("roomSelect");
 const loadRoomBtn = document.getElementById("loadRoom");
 const splatSelect = document.getElementById("splatSelect");
@@ -16,7 +15,7 @@ const setA = document.getElementById("setA");
 const setB = document.getElementById("setB");
 const statusEl = document.getElementById("status");
 const diagnosticsEl = document.getElementById("diagnostics");
-const copyCmdBtn = document.getElementById("copyCmd");
+const saveViewsBtn = document.getElementById("saveViews");
 
 let initialAzimuth = NaN;
 let initialPitch = NaN;
@@ -149,46 +148,67 @@ function updateCameraInfo() {
 
 const picked = { A: null, B: null };
 
+function formatVec3(vec) {
+  return `${vec.x.toFixed(3)},${vec.y.toFixed(3)},${vec.z.toFixed(3)}`;
+}
+
+function captureCameraState() {
+  const offset = new THREE.Vector3().subVectors(
+    camera.position,
+    controls.target,
+  );
+  const spherical = new THREE.Spherical().setFromVector3(offset);
+  return {
+    azimuth: THREE.MathUtils.radToDeg(spherical.theta),
+    pitch: 90 - THREE.MathUtils.radToDeg(spherical.phi),
+    position: camera.position.clone(),
+    target: controls.target.clone(),
+  };
+}
+
+function applyCameraState(state) {
+  camera.position.copy(state.position);
+  controls.target.copy(state.target);
+  controls.update();
+}
+
+function saveCurrentFrame(filename) {
+  renderer.render(scene, camera);
+  const dataUrl = renderer.domElement.toDataURL("image/png");
+  const link = document.createElement("a");
+  link.href = dataUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
 function updateSelection() {
   selectedA.textContent = picked.A
-    ? `A: ${picked.A.azimuth.toFixed(1)}°, pitch ${picked.A.pitch.toFixed(1)}°`
+    ? `A: ${picked.A.azimuth.toFixed(1)}°, pitch ${picked.A.pitch.toFixed(1)}°, pos ${formatVec3(
+        picked.A.position,
+      )}`
     : "A: none";
   selectedB.textContent = picked.B
-    ? `B: ${picked.B.azimuth.toFixed(1)}°, pitch ${picked.B.pitch.toFixed(1)}°`
+    ? `B: ${picked.B.azimuth.toFixed(1)}°, pitch ${picked.B.pitch.toFixed(1)}°, pos ${formatVec3(
+        picked.B.position,
+      )}`
     : "B: none";
 
   if (picked.A && picked.B) {
-    command.textContent = `--azimuths ${picked.A.azimuth.toFixed(
-      1,
-    )} ${picked.B.azimuth.toFixed(1)} --pitch ${picked.A.pitch.toFixed(1)}`;
+    saveViewsBtn.disabled = false;
   } else {
-    command.textContent = "--azimuths ... --pitch ...";
+    saveViewsBtn.disabled = true;
   }
 }
 
 setA.addEventListener("click", () => {
-  const offset = new THREE.Vector3().subVectors(
-    camera.position,
-    controls.target,
-  );
-  const spherical = new THREE.Spherical().setFromVector3(offset);
-  picked.A = {
-    azimuth: THREE.MathUtils.radToDeg(spherical.theta),
-    pitch: 90 - THREE.MathUtils.radToDeg(spherical.phi),
-  };
+  picked.A = captureCameraState();
   updateSelection();
 });
 
 setB.addEventListener("click", () => {
-  const offset = new THREE.Vector3().subVectors(
-    camera.position,
-    controls.target,
-  );
-  const spherical = new THREE.Spherical().setFromVector3(offset);
-  picked.B = {
-    azimuth: THREE.MathUtils.radToDeg(spherical.theta),
-    pitch: 90 - THREE.MathUtils.radToDeg(spherical.phi),
-  };
+  picked.B = captureCameraState();
   updateSelection();
 });
 
@@ -196,21 +216,16 @@ loadBtn.addEventListener("click", () => {
   loadSplatFromUrl(getSplatUrl());
 });
 
-copyCmdBtn.addEventListener("click", async () => {
+saveViewsBtn.addEventListener("click", () => {
   if (!(picked.A && picked.B)) {
     setStatus("pick two views first");
     return;
   }
-  const fullCommand = `python -m src.pipeline.run --input-dir ./data/${currentRoom} --output-dir ./out/${currentRoom} --azimuths ${picked.A.azimuth.toFixed(
-    1,
-  )} ${picked.B.azimuth.toFixed(1)} --pitch ${picked.A.pitch.toFixed(1)}`;
-  try {
-    await navigator.clipboard.writeText(fullCommand);
-    setStatus("command copied");
-  } catch (error) {
-    console.error("Failed to copy command", error);
-    setStatus("copy failed (see console)");
-  }
+  applyCameraState(picked.A);
+  saveCurrentFrame(`${currentRoom}_view_A.png`);
+  applyCameraState(picked.B);
+  saveCurrentFrame(`${currentRoom}_view_B.png`);
+  setStatus("views saved");
 });
 
 fileInput.addEventListener("change", (event) => {
@@ -271,9 +286,6 @@ function updateCommandForRoom() {
   if (!(picked.A && picked.B)) {
     return;
   }
-  command.textContent = `--azimuths ${picked.A.azimuth.toFixed(
-    1,
-  )} ${picked.B.azimuth.toFixed(1)} --pitch ${picked.A.pitch.toFixed(1)}`;
 }
 
 loadRoomBtn.addEventListener("click", () => {

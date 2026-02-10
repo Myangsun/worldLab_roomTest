@@ -8,13 +8,7 @@ World Lab Marble, then render two 2D views from the same world for consistency.
 1. Validate exactly 2 input images.
 2. Upload images to Marble and generate a world (with `WORLDLAB_TEXT_PROMPT`).
 3. Download world assets (splats, mesh, pano).
-4. Render 2D views from the world panorama using selected azimuths.
-
-## Consistency notes
-
-- Both outputs come from the same 3D world, so cross-view consistency is high.
-- The world is _generative_, so it may not match the input perfectly.
-- Two images are minimal; results are “style + layout consistent,” not exact.
+4. Render 2D views from pano or mesh, depending on `RENDER_SOURCE`.
 
 ## Quick start
 
@@ -25,6 +19,24 @@ World Lab Marble, then render two 2D views from the same world for consistency.
 
 ```
 python -m src.pipeline.run --input-dir ./data/room1 --output-dir ./out/room1
+```
+
+Render-only (skip World Lab generation, just re-render views from existing pano):
+
+```
+python -m src.pipeline.run --input-dir ./data/room1 --output-dir ./out/room1 --render-only --azimuths 0 180 --pitch 0
+```
+
+Render-only from mesh (camera positions supported):
+
+```
+python -m src.pipeline.run --input-dir ./data/room1 --output-dir ./out/room1 --render-only --render-source mesh --azimuths 0 180 --pitch 0
+```
+
+Custom camera positions (two views):
+
+```
+python -m src.pipeline.run --input-dir ./data/room1 --output-dir ./out/room1 --render-only --render-source mesh --camera-positions "1.2,1.6,2.5;-1.1,1.4,2.2" --camera-target "0,1.0,0"
 ```
 
 ## Outputs
@@ -42,6 +54,10 @@ Key `.env` options:
 - `RENDER_AZIMUTHS`: output view azimuths (default `0,180`)
 - `RENDER_PITCH_DEG`: output pitch (default `0`)
 - `RENDER_FOV_DEG`, `RENDER_WIDTH`, `RENDER_HEIGHT`
+- `RENDER_SOURCE`: `pano` (default) or `mesh`
+- `RENDER_CAMERA_POSITIONS`: semicolon-separated `x,y,z` list for each view
+- `RENDER_CAMERA_TARGET`: look-at target `x,y,z` (optional)
+- `RENDER_CAMERA_DISTANCE`: orbit radius when no positions are given
 
 ## Troubleshooting
 
@@ -61,9 +77,9 @@ Key `.env` options:
 
 ## Manual alignment (推荐)
 
-### Three.js View Selector (no preview images)
+### Three.js Mesh Viewer (GLB)
 
-This viewer loads the Marble mesh and lets you orbit, then capture two views.
+Use this viewer when a collider mesh is available:
 
 1. Start a local server:
 
@@ -75,23 +91,15 @@ python -m http.server 8000
 
 `http://localhost:8000/ui/viewer/index.html`
 
-3. Click "Load Mesh" (defaults to `out/room1/assets/collider_mesh.glb`).
-4. Use "Set View A/B" to capture angles, then copy the command shown:
+3. Click "Load Mesh" (defaults to `/out/room2/assets/collider_mesh.glb`).
+4. Use "Set View A/B" and copy the full command shown.
+5. The viewer flips the collider mesh upright; the CLI mesh renderer applies the same flip.
 
-```
-python -m src.pipeline.run --input-dir ./data/room1 --output-dir ./out/room1 --azimuths 20 190 --pitch 0
-```
-
-Render-only (skip World Lab generation):
+Example (render-only screenshots from an existing pano):
 
 ```
 python -m src.pipeline.run --input-dir ./data/room1 --output-dir ./out/room1 --render-only --azimuths 20 190 --pitch 0
 ```
-
-Notes:
-
-- Uses the Marble collider mesh (not splats). Visual fidelity is lower but
-  adequate for selecting view angles.
 
 ### Splat Viewer (SPZ)
 
@@ -111,15 +119,4 @@ python -m http.server 8000
    The viewer auto-loads initial angles from `out/<room>/viewer_config.json`.
 
 4. Load `splat_100k.spz` (fast) or `splat_500k.spz` (higher quality).
-5. Use "Set View A/B" and copy the command shown:
-
-```
-python -m src.pipeline.run --input-dir ./data/room1 --output-dir ./out/room1 --azimuths 20,190 --pitch 0
-```
-
-### Optional preview frames (legacy)
-
-```
-python -m src.pipeline.run --input-dir ./data/room1 --output-dir ./out/room1 --preview-step 30
-python tools/build_preview_manifest.py --preview-dir ./out/room1/views_preview --output ./out/room1/views_preview/manifest.json
-```
+5. Use "Set View A/B" and click "Save View A/B Images" to download PNGs from the web viewer.

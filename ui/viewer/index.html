@@ -62,8 +62,28 @@
 
         <div class="group">
           <div class="small">Mesh (GLB)</div>
-          <input id="meshPath" value="../out/room1/assets/collider_mesh.glb" />
+          <input id="meshPath" value="/out/room2/assets/collider_mesh.glb" />
           <button id="loadBtn">Load Mesh</button>
+          <button id="copyMeshPath">Copy Mesh Path</button>
+          <label class="small" style="display: block; margin-top: 6px">
+            <input id="forceMaterial" type="checkbox" checked />
+            Force gray material
+          </label>
+          <label class="small" style="display: block; margin-top: 6px">
+            <input id="wireframe" type="checkbox" />
+            Wireframe
+          </label>
+          <label class="small" style="display: block; margin-top: 6px">
+            <input id="normalizeScale" type="checkbox" checked />
+            Normalize scale
+          </label>
+          <label class="small" style="display: block; margin-top: 6px">
+            <input id="showHelpers" type="checkbox" checked />
+            Show helpers
+          </label>
+          <div class="small" id="meshStatus" style="margin-top: 6px">
+            status: idle
+          </div>
           <div class="small">Or use a local file:</div>
           <input id="fileInput" type="file" accept=".glb,.gltf" />
         </div>
@@ -80,7 +100,12 @@
           <div class="value" id="selectedA">A: none</div>
           <div class="value" id="selectedB">B: none</div>
           <div class="small">Use these in .env or CLI:</div>
-          <div class="value" id="command">--azimuths ... --pitch ...</div>
+          <div class="value" id="command">
+            python -m src.pipeline.run --input-dir ./data/room1 --output-dir
+            ./out/room1 --render-only --render-source mesh --camera-positions
+            "x,y,z;x,y,z" --camera-target x,y,z --azimuths A B --pitch P
+          </div>
+          <button id="copyCmd" disabled>Copy command</button>
         </div>
 
         <div class="group">
@@ -94,6 +119,13 @@
       <div id="viewer"></div>
     </div>
 
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+        }
+      }
+    </script>
     <script type="module" src="./viewer.js"></script>
   </body>
 </html>

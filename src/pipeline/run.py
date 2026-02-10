@@ -38,6 +38,10 @@ class PipelineConfig:
     render_pitch_deg: float = 0.0
     render_azimuths: str = DEFAULT_AZIMUTHS
     render_preview_step: int = 0
+    render_source: str = "pano"
+    render_camera_positions: str = ""
+    render_camera_target: str = ""
+    render_camera_distance: float = 0.0
     worldlab_input_azimuths: str = DEFAULT_AZIMUTHS
 
 
@@ -85,6 +89,10 @@ def load_config(env_path: Optional[Path] = None) -> PipelineConfig:
         render_pitch_deg=float(get_value("RENDER_PITCH_DEG", "0")),
         render_azimuths=get_value("RENDER_AZIMUTHS", DEFAULT_AZIMUTHS),
         render_preview_step=int(get_value("RENDER_PREVIEW_STEP", "0")),
+        render_source=get_value("RENDER_SOURCE", "pano"),
+        render_camera_positions=get_value("RENDER_CAMERA_POSITIONS", ""),
+        render_camera_target=get_value("RENDER_CAMERA_TARGET", ""),
+        render_camera_distance=float(get_value("RENDER_CAMERA_DISTANCE", "0")),
         worldlab_input_azimuths=get_value(
             "WORLDLAB_INPUT_AZIMUTHS", DEFAULT_AZIMUTHS),
     )
@@ -166,45 +174,75 @@ def run_pipeline(
 
     _write_viewer_config(output_dir, input_azimuths, config.render_pitch_deg)
 
-    pano_path = output_dir / "assets" / "pano.jpg"
-    if pano_path.exists():
-        azimuths = [
-            float(value.strip())
-            for value in config.render_azimuths.split(",")
-            if value.strip()
-        ]
-        if len(azimuths) != config.expected_images:
-            logger.warning(
-                "render azimuth count %d does not match expected images %d",
-                len(azimuths),
-                config.expected_images,
-            )
-        views_dir = output_dir / "views"
-        render_views_from_pano(
-            pano_path,
-            views_dir,
-            azimuths=azimuths,
-            fov_deg=config.render_fov_deg,
-            width=config.render_width,
-            height=config.render_height,
-            pitch_deg=config.render_pitch_deg,
+    azimuths = [
+        float(value.strip())
+        for value in config.render_azimuths.split(",")
+        if value.strip()
+    ]
+    if len(azimuths) != config.expected_images:
+        logger.warning(
+            "render azimuth count %d does not match expected images %d",
+            len(azimuths),
+            config.expected_images,
         )
-        logger.info("rendered views from pano: %s", views_dir)
-        if config.render_preview_step > 0:
-            preview_dir = output_dir / "views_preview"
-            preview_azimuths = list(range(0, 360, config.render_preview_step))
+    views_dir = output_dir / "views"
+    if config.render_source.lower() == "mesh":
+        mesh_path = output_dir / "assets" / "collider_mesh.glb"
+        if not mesh_path.exists():
+            logger.warning("mesh not found; skipping mesh render (%s)", mesh_path)
+        else:
+            from src.render.mesh_to_views import render_views_from_mesh
+
+            camera_positions = _parse_camera_positions(
+                config.render_camera_positions
+            )
+            camera_target = _parse_vector3(config.render_camera_target)
+            camera_distance = (
+                config.render_camera_distance
+                if config.render_camera_distance > 0
+                else None
+            )
+            render_views_from_mesh(
+                mesh_path,
+                views_dir,
+                azimuths=azimuths,
+                fov_deg=config.render_fov_deg,
+                width=config.render_width,
+                height=config.render_height,
+                pitch_deg=config.render_pitch_deg,
+                camera_positions=camera_positions,
+                camera_target=camera_target,
+                camera_distance=camera_distance,
+            )
+            logger.info("rendered views from mesh: %s", views_dir)
+    else:
+        pano_path = output_dir / "assets" / "pano.jpg"
+        if pano_path.exists():
             render_views_from_pano(
                 pano_path,
-                preview_dir,
-                azimuths=preview_azimuths,
+                views_dir,
+                azimuths=azimuths,
                 fov_deg=config.render_fov_deg,
                 width=config.render_width,
                 height=config.render_height,
                 pitch_deg=config.render_pitch_deg,
             )
-            logger.info("rendered preview views: %s", preview_dir)
-    else:
-        logger.warning("pano not found; skipping 2D render")
+            logger.info("rendered views from pano: %s", views_dir)
+            if config.render_preview_step > 0:
+                preview_dir = output_dir / "views_preview"
+                preview_azimuths = list(range(0, 360, config.render_preview_step))
+                render_views_from_pano(
+                    pano_path,
+                    preview_dir,
+                    azimuths=preview_azimuths,
+                    fov_deg=config.render_fov_deg,
+                    width=config.render_width,
+                    height=config.render_height,
+                    pitch_deg=config.render_pitch_deg,
+                )
+                logger.info("rendered preview views: %s", preview_dir)
+        else:
+            logger.warning("pano not found; skipping 2D render")
 
     if world_result and world_result.world_url:
         logger.info("world generated: %s", world_result.world_url)
@@ -292,6 +330,32 @@ def _format_azimuths(values: list[str]) -> str:
     return f"{parts[0]},{parts[1]}"
 
 
+def _parse_camera_positions(raw: str) -> Optional[list[tuple[float, float, float]]]:
+    if not raw:
+        return None
+    positions: list[tuple[float, float, float]] = []
+    for group in raw.split(";"):
+        cleaned = group.strip()
+        if not cleaned:
+            continue
+        parts = [value.strip() for value in cleaned.split(",") if value.strip()]
+        if len(parts) != 3:
+            raise ValueError(
+                f"Invalid camera position '{group}'. Expected x,y,z."
+            )
+        positions.append((float(parts[0]), float(parts[1]), float(parts[2])))
+    return positions if positions else None
+
+
+def _parse_vector3(raw: str) -> Optional[tuple[float, float, float]]:
+    if not raw:
+        return None
+    parts = [value.strip() for value in raw.split(",") if value.strip()]
+    if len(parts) != 3:
+        raise ValueError(f"Invalid vector '{raw}'. Expected x,y,z.")
+    return float(parts[0]), float(parts[1]), float(parts[2])
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run the Marble pipeline.")
     parser.add_argument("--input-dir", required=True, type=Path)
@@ -323,6 +387,30 @@ def build_parser() -> argparse.ArgumentParser:
         help="Render preview views every N degrees (e.g. 30).",
     )
     parser.add_argument(
+        "--render-source",
+        type=str,
+        default=None,
+        help="Render source: pano (default) or mesh.",
+    )
+    parser.add_argument(
+        "--camera-positions",
+        type=str,
+        default=None,
+        help="Semicolon-separated camera positions: x,y,z;x,y,z",
+    )
+    parser.add_argument(
+        "--camera-target",
+        type=str,
+        default=None,
+        help="Camera target (look-at) as x,y,z.",
+    )
+    parser.add_argument(
+        "--camera-distance",
+        type=float,
+        default=None,
+        help="Override orbit camera distance from target.",
+    )
+    parser.add_argument(
         "--render-only",
         action="store_true",
         help="Skip World Lab generation and only render views.",
@@ -341,6 +429,14 @@ def main() -> None:
         os.environ["RENDER_PITCH_DEG"] = str(args.pitch)
     if args.preview_step is not None:
         os.environ["RENDER_PREVIEW_STEP"] = str(args.preview_step)
+    if args.render_source is not None:
+        os.environ["RENDER_SOURCE"] = args.render_source
+    if args.camera_positions is not None:
+        os.environ["RENDER_CAMERA_POSITIONS"] = args.camera_positions
+    if args.camera_target is not None:
+        os.environ["RENDER_CAMERA_TARGET"] = args.camera_target
+    if args.camera_distance is not None:
+        os.environ["RENDER_CAMERA_DISTANCE"] = str(args.camera_distance)
     run_pipeline(args.input_dir, args.output_dir,
                  args.env_file, args.render_only)
 
